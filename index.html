@@ -2145,6 +2145,92 @@
       const OFFLINE_CACHE = "copito-offline-media-v1";
       const CAN_CACHE_OFFLINE = "caches" in window;
 
+      // In-memory LRU cache of Blob URLs for offline tracks (CRITICAL for iOS Safari / AVFoundation:
+      // iOS AVFoundation bypasses Service Workers for https:// audio & MediaSession artwork,
+      // which triggers "Ativar Dados" when locked! Playing from blob: URLs + data: cover URLs
+      // guarantees 100% zero-network lockscreen playback & seamless track transitions on iPhone!)
+      const offlineAudioBlobCache = new Map(); // songId -> blobUrl (max 5)
+      const offlineCoverDataCache = new Map(); // songId -> dataUrl (max 8)
+      let lastRenderedNpSongId = null;
+      let lastRenderedNpCoverSrc = null;
+
+      function putLruBlob(songId, blobUrl) {
+        if (offlineAudioBlobCache.has(songId)) {
+          const prev = offlineAudioBlobCache.get(songId);
+          if (prev !== blobUrl) {
+            try { URL.revokeObjectURL(prev); } catch (_) {}
+          }
+          offlineAudioBlobCache.delete(songId);
+        }
+        offlineAudioBlobCache.set(songId, blobUrl);
+        while (offlineAudioBlobCache.size > 5) {
+          const oldestKey = offlineAudioBlobCache.keys().next().value;
+          // Never evict the currently playing song!
+          if (state.currentSong && oldestKey === state.currentSong.id) break;
+          const oldUrl = offlineAudioBlobCache.get(oldestKey);
+          offlineAudioBlobCache.delete(oldestKey);
+          try { URL.revokeObjectURL(oldUrl); } catch (_) {}
+        }
+      }
+
+      function blobToDataUrl(blob) {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(typeof reader.result === "string" ? reader.result : "");
+          reader.onerror = () => resolve("");
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      async function prewarmOfflineSong(song) {
+        if (!song || !CAN_CACHE_OFFLINE || !state.offlineMap.has(song.id)) return null;
+        try {
+          const cache = await caches.open(OFFLINE_CACHE);
+          let blobUrl = offlineAudioBlobCache.get(song.id) || null;
+          if (!blobUrl) {
+            const audioRes = await cache.match(song.audio_url);
+            if (audioRes) {
+              const audioBlob = await audioRes.blob();
+              if (audioBlob && audioBlob.size > 0) {
+                blobUrl = URL.createObjectURL(audioBlob);
+                putLruBlob(song.id, blobUrl);
+              }
+            }
+          }
+          if (song.cover_url && !offlineCoverDataCache.has(song.id)) {
+            const covRes = await cache.match(song.cover_url);
+            if (covRes) {
+              const covBlob = await covRes.blob();
+              const dataUrl = await blobToDataUrl(covBlob);
+              if (dataUrl) {
+                offlineCoverDataCache.set(song.id, dataUrl);
+                while (offlineCoverDataCache.size > 8) {
+                  const oldestKey = offlineCoverDataCache.keys().next().value;
+                  if (state.currentSong && oldestKey === state.currentSong.id) break;
+                  offlineCoverDataCache.delete(oldestKey);
+                }
+                if (state.currentSong && state.currentSong.id === song.id) {
+                  renderNowPlaying(true);
+                }
+              }
+            }
+          }
+          return blobUrl;
+        } catch (err) {
+          console.warn("Erro pre-aquecendo faixa offline:", err);
+          return null;
+        }
+      }
+
+      function prewarmUpcomingOffline() {
+        if (!CAN_CACHE_OFFLINE || state.queue.length === 0) return;
+        const nextIdx = (state.queueIndex + 1) % state.queue.length;
+        const nextSong = state.queue[nextIdx];
+        if (nextSong && state.offlineMap.has(nextSong.id)) {
+          prewarmOfflineSong(nextSong);
+        }
+      }
+
       // DOM refs
       const $ = (id) => document.getElementById(id);
       const audio = $("audioEl");
@@ -2533,6 +2619,11 @@
           }
         } catch (_) {}
         state.offlineMap.delete(song.id);
+        if (offlineAudioBlobCache.has(song.id)) {
+          try { URL.revokeObjectURL(offlineAudioBlobCache.get(song.id)); } catch (_) {}
+          offlineAudioBlobCache.delete(song.id);
+        }
+        offlineCoverDataCache.delete(song.id);
         persistOfflineMeta();
         if (!silent) showToast(`🗑️ "${song.title}" removida do offline.`);
         updateModeCounts();
@@ -2596,6 +2687,9 @@
           if (CAN_CACHE_OFFLINE) await caches.delete(OFFLINE_CACHE);
         } catch (_) {}
         state.offlineMap.clear();
+        offlineAudioBlobCache.forEach((url) => { try { URL.revokeObjectURL(url); } catch (_) {} });
+        offlineAudioBlobCache.clear();
+        offlineCoverDataCache.clear();
         persistOfflineMeta();
         showToast("🗑️ Cache offline limpo!");
         renderAll();
@@ -2796,11 +2890,13 @@
             ? "Baixando para offline..."
             : (isOffline ? "Salva offline (clique para remover)" : "Salvar para ouvir offline");
 
+          const cardCover = offlineCoverDataCache.get(s.id) || ((state.isOnline || isOffline) ? s.cover_url : "");
+
           return `
             <article class="song-card ${isCurrent ? "playing" : ""} ${unavailableOffline ? "unavailable-offline" : ""}" data-id="${escapeHtml(s.id)}" style="--card-accent: ${s.color}">
               <div class="card-cover-wrap">
-                ${s.cover_url
-                  ? `<img src="${escapeHtml(s.cover_url)}" alt="${escapeHtml(s.title)}" loading="lazy" decoding="async" />`
+                ${cardCover
+                  ? `<img src="${escapeHtml(cardCover)}" alt="${escapeHtml(s.title)}" loading="lazy" decoding="async" />`
                   : `<div class="cover-placeholder">🎵</div>`
                 }
                 <div class="card-top-badges">
@@ -3080,7 +3176,7 @@
         }
       }
 
-      function renderNowPlaying() {
+      function renderNowPlaying(forceCoverUpdate = false) {
         const s = state.currentSong;
         nowPlayingCard.classList.toggle("is-playing", state.isPlaying);
         playPauseBtn.textContent = state.isPlaying ? "⏸️" : "▶️";
@@ -3096,16 +3192,52 @@
         npRarityBadge.style.display = s.is_active ? "none" : "inline-flex";
         npPlayCount.textContent = s.play_count > 0 ? `• 🔥 ${Math.round(s.play_count)} plays no site` : "";
 
-        npCoverFrame.innerHTML = s.cover_url
-          ? `<img src="${escapeHtml(s.cover_url)}" alt="${escapeHtml(s.title)}" />`
-          : `<div class="cover-placeholder">🎵</div>`;
+        const isOff = state.offlineMap.has(s.id);
+        const isDl = state.downloadingIds.has(s.id);
+        const localCoverData = offlineCoverDataCache.get(s.id) || "";
+        // When offline, NEVER pass external https:// cover URLs to <img> or MediaSession artwork
+        // (iOS AVFoundation fetches MediaSession artwork outside SW and triggers "Ativar Dados"!)
+        const safeCoverSrc = localCoverData || (navigator.onLine ? s.cover_url : "");
+
+        if (forceCoverUpdate || lastRenderedNpSongId !== s.id || lastRenderedNpCoverSrc !== safeCoverSrc) {
+          lastRenderedNpSongId = s.id;
+          lastRenderedNpCoverSrc = safeCoverSrc;
+
+          npCoverFrame.innerHTML = safeCoverSrc
+            ? `<img src="${escapeHtml(safeCoverSrc)}" alt="${escapeHtml(s.title)}" />`
+            : `<div class="cover-placeholder">🎵</div>`;
+          dockCover.src = safeCoverSrc || "";
+          karaokeCover.src = safeCoverSrc || "";
+
+          // Update Media Session metadata only when track or artwork actually changes
+          if ("mediaSession" in navigator) {
+            try {
+              const artType = safeCoverSrc.startsWith("data:image/png") || (safeCoverSrc.toLowerCase().endsWith(".png"))
+                ? "image/png"
+                : "image/jpeg";
+              navigator.mediaSession.metadata = new MediaMetadata({
+                title: s.title,
+                artist: s.artist,
+                album: `Gunzito • ${s.rhythm}`,
+                artwork: safeCoverSrc ? [
+                  { src: safeCoverSrc, sizes: "192x192", type: artType },
+                  { src: safeCoverSrc, sizes: "512x512", type: artType }
+                ] : []
+              });
+            } catch (_) {}
+          }
+        }
+
+        if ("mediaSession" in navigator) {
+          try {
+            navigator.mediaSession.playbackState = state.isPlaying ? "playing" : "paused";
+          } catch (_) {}
+        }
 
         const isLiked = state.likes.has(s.id);
         npLikeBtn.classList.toggle("liked", isLiked);
         npLikeBtn.textContent = isLiked ? "❤️ Curtida" : "🤍 Curtir";
 
-        const isOff = state.offlineMap.has(s.id);
-        const isDl = state.downloadingIds.has(s.id);
         npOfflineBtn.classList.toggle("offline-saved", isOff);
         npOfflineBtn.classList.toggle("offline-busy", isDl);
         npOfflineBtn.textContent = isDl ? "⏳ Baixando..." : (isOff ? "📥 Salva Offline" : "⬇️ Salvar Offline");
@@ -3116,32 +3248,13 @@
 
         npOpenLinkBtn.href = s.audio_url;
 
-        dockCover.src = s.cover_url || "";
         dockTitle.textContent = s.title;
         dockSub.textContent = `${s.rhythm} • ${s.artist}`;
 
-        karaokeCover.src = s.cover_url || "";
         karaokeTitle.textContent = s.title;
         karaokeSub.textContent = `${s.rhythm} • ${s.artist}`;
 
         document.title = `${state.isPlaying ? "▶ " : ""}${s.title} • COPITO`;
-
-        // Media Session API for OS media controls & lockscreen playback
-        if ("mediaSession" in navigator) {
-          try {
-            const artType = s.cover_url && s.cover_url.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg";
-            navigator.mediaSession.metadata = new MediaMetadata({
-              title: s.title,
-              artist: s.artist,
-              album: `Gunzito • ${s.rhythm}`,
-              artwork: s.cover_url ? [
-                { src: s.cover_url, sizes: "192x192", type: artType },
-                { src: s.cover_url, sizes: "512x512", type: artType }
-              ] : []
-            });
-            navigator.mediaSession.playbackState = state.isPlaying ? "playing" : "paused";
-          } catch (_) {}
-        }
       }
 
       function updateMediaSessionPosition() {
@@ -3204,6 +3317,7 @@
               state.isPlaying = true;
               renderNowPlaying();
               updateMediaSessionPosition();
+              prewarmUpcomingOffline();
               if (!document.hidden) {
                 renderGrid();
                 renderSidePanel();
@@ -3222,31 +3336,28 @@
           }
         };
 
-        const swControlling = Boolean("serviceWorker" in navigator && navigator.serviceWorker.controller);
-
-        // If Service Worker is controlling, setting audio.src directly serves from offline Cache Storage
-        // with full Range support AND preserves synchronous lockscreen playback!
-        // If SW isn't controlling yet on a cached track, read from Cache Storage as a Blob URL.
-        if (isSavedOffline && CAN_CACHE_OFFLINE && !swControlling) {
-          caches.open(OFFLINE_CACHE)
-            .then((cache) => cache.match(song.audio_url))
-            .then((res) => (res ? res.blob() : null))
-            .then((blob) => {
-              if (blob) {
-                revokeActiveBlobUrl();
-                state.activeBlobUrl = URL.createObjectURL(blob);
-                startSrc(state.activeBlobUrl);
-              } else {
-                revokeActiveBlobUrl();
+        // ALWAYS play saved offline tracks from a local blob: URL (NEVER https://),
+        // because iOS AVFoundation bypasses Service Workers and triggers "Ativar Dados" when locked!
+        if (isSavedOffline && CAN_CACHE_OFFLINE) {
+          const readyBlobUrl = offlineAudioBlobCache.get(song.id);
+          if (readyBlobUrl) {
+            // 100% synchronous playback -> works seamlessly even during iOS lockscreen auto-next!
+            startSrc(readyBlobUrl);
+            prewarmOfflineSong(song); // ensures local data: cover is also warmed
+          } else {
+            // First tap on a track not yet in RAM: load blob from Cache Storage (~5ms)
+            prewarmOfflineSong(song).then((blobUrl) => {
+              if (state.currentSong && state.currentSong.id !== song.id) return;
+              if (blobUrl) {
+                startSrc(blobUrl);
+              } else if (navigator.onLine) {
                 startSrc(song.audio_url);
+              } else {
+                showToast(`✈️ Arquivo offline não encontrado no cache. Baixe novamente quando estiver online.`);
               }
-            })
-            .catch(() => {
-              revokeActiveBlobUrl();
-              startSrc(song.audio_url);
             });
+          }
         } else {
-          revokeActiveBlobUrl();
           startSrc(song.audio_url);
         }
 
@@ -3294,18 +3405,27 @@
           audio.play().catch(() => {});
           return;
         }
-        let nextIdx = state.queueIndex + 1;
-        if (nextIdx >= state.queue.length) {
-          if (state.repeat === "all") {
-            nextIdx = 0;
-          } else {
-            state.isPlaying = false;
-            renderNowPlaying();
-            renderGrid();
+        const total = state.queue.length;
+        for (let step = 1; step <= total; step++) {
+          let nextIdx = state.queueIndex + step;
+          if (nextIdx >= total) {
+            if (state.repeat === "all") {
+              nextIdx = nextIdx % total;
+            } else {
+              state.isPlaying = false;
+              renderNowPlaying();
+              if (!document.hidden) renderGrid();
+              return;
+            }
+          }
+          const candidate = state.queue[nextIdx];
+          if (navigator.onLine || state.offlineMap.has(candidate.id)) {
+            playSongFromQueueIndex(nextIdx);
             return;
           }
         }
-        playSongFromQueueIndex(nextIdx);
+        state.isPlaying = false;
+        renderNowPlaying();
       }
 
       function playPrev() {
@@ -3413,11 +3533,12 @@
       });
 
       // Keep UI & lyrics smoothly synced when returning from lockscreen / background
+      // (Avoid rebuilding grid/covers when offline so iOS never triggers "Ativar Dados" on unlock!)
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) {
           if (!rafId) drawVisualizer();
           renderNowPlaying();
-          renderGrid();
+          if (navigator.onLine) renderGrid();
           renderSidePanel();
           syncLyricsScroll(true);
           updateMediaSessionPosition();
@@ -3694,6 +3815,9 @@
         document.querySelectorAll(".mode-pill").forEach((p) => p.classList.toggle("active", p === pill));
         renderRhythmBar();
         renderGrid();
+        if (state.mode === "offline") {
+          state.filteredSongs.slice(0, 2).forEach((s) => prewarmOfflineSong(s));
+        }
       });
 
       // Rhythm Bar
@@ -3839,6 +3963,9 @@
       }
       if (state.allSongs.length > 0) {
         renderAll();
+        if (state.mode === "offline") {
+          state.filteredSongs.slice(0, 2).forEach((s) => prewarmOfflineSong(s));
+        }
       }
       verifyOfflineCache();
       syncLiveCatalog(false);
