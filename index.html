@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#0b0a14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <title>COPITO • Web Player (Streaming Direto)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -506,6 +508,66 @@
       background: rgba(255, 0, 140, 0.2);
       border-color: var(--pink);
       color: var(--pink);
+    }
+
+    .mini-chip-btn.offline-saved {
+      background: rgba(0, 240, 255, 0.18);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    [data-theme="light"] .mini-chip-btn.offline-saved {
+      background: var(--cyan);
+      border-color: #161124;
+      color: #161124;
+    }
+
+    .mini-chip-btn.offline-busy {
+      border-color: var(--yellow);
+      color: var(--yellow);
+      animation: pulse 0.9s infinite;
+    }
+
+    .badge.offline-active {
+      background: var(--lime);
+      color: #161124;
+      border-color: #161124;
+    }
+
+    .offline-tag {
+      font-size: 0.65rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      border-radius: 8px;
+      background: var(--cyan);
+      color: #161124;
+      border: 1.5px solid #161124;
+      box-shadow: 2px 2px 0 #161124;
+    }
+
+    .icon-mini-btn.offline-saved {
+      color: var(--cyan);
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.15);
+    }
+
+    .icon-mini-btn.offline-busy {
+      color: var(--yellow);
+      border-color: var(--yellow);
+      animation: pulse 0.9s infinite;
+    }
+
+    .song-card.unavailable-offline {
+      opacity: 0.42;
+      filter: grayscale(0.45);
+    }
+
+    .results-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     /* Visualizer */
@@ -1818,7 +1880,7 @@
             <div class="np-badges">
               <span class="badge" id="npRhythmBadge">Gunzito</span>
               <span class="badge rarity" id="npRarityBadge" style="display:none;">💎 Raridade</span>
-              <span class="badge live-stream">☁️ Link Direto</span>
+              <span class="badge live-stream" id="npStreamBadge">☁️ Link Direto</span>
             </div>
             <h1 class="np-title" id="npTitle">Escolha uma música para começar</h1>
             <div class="np-artist" id="npArtist">
@@ -1827,6 +1889,7 @@
             </div>
             <div class="np-quick-actions">
               <button class="mini-chip-btn" id="npLikeBtn">🤍 Curtir</button>
+              <button class="mini-chip-btn" id="npOfflineBtn" title="Baixar esta música para ouvir sem internet">⬇️ Salvar Offline</button>
               <button class="mini-chip-btn" id="npCopyLinkBtn">🔗 Copiar MP3</button>
               <a class="mini-chip-btn" id="npOpenLinkBtn" href="#" target="_blank" rel="noopener">↗️ Abrir MP3</a>
             </div>
@@ -1902,6 +1965,7 @@
           <button class="mode-pill" data-mode="active">🔥 Ativas <span class="count-tag" id="cntActive">0</span></button>
           <button class="mode-pill" data-mode="rarity">💎 Raridades <span class="count-tag" id="cntRarity">0</span></button>
           <button class="mode-pill" data-mode="liked">❤️ Curtidas <span class="count-tag" id="cntLiked">0</span></button>
+          <button class="mode-pill" data-mode="offline">📥 Offline <span class="count-tag" id="cntOffline">0</span></button>
         </div>
 
         <div class="sort-view-group">
@@ -1925,7 +1989,12 @@
 
     <div class="results-bar">
       <span id="resultsSummary">Carregando catálogo do Gunzito...</span>
-      <button class="mini-chip-btn" id="playFilteredBtn">▶️ Tocar esta lista</button>
+      <div class="results-actions">
+        <button class="mini-chip-btn" id="downloadLikedBtn" style="display:none;" title="Salvar todas as músicas curtidas para ouvir sem internet">📥 Baixar Curtidas</button>
+        <button class="mini-chip-btn" id="downloadFilteredBtn" title="Salvar as músicas desta lista para ouvir sem internet">⬇️ Salvar lista offline</button>
+        <button class="mini-chip-btn" id="clearOfflineBtn" style="display:none;" title="Remover todas as músicas salvas offline deste dispositivo">🗑️ Limpar offline</button>
+        <button class="mini-chip-btn" id="playFilteredBtn">▶️ Tocar esta lista</button>
+      </div>
     </div>
 
     <!-- Songs Grid -->
@@ -2044,7 +2113,7 @@
         queue: [],
         queueIndex: -1,
         currentSong: null,
-        mode: "all",       // all | active | rarity | liked
+        mode: "all",       // all | active | rarity | liked | offline
         rhythm: "Todos",
         search: "",
         sort: "recent",
@@ -2055,6 +2124,11 @@
         speeds: [0.75, 1, 1.25, 1.5],
         speedIdx: 1,
         likes: new Set(JSON.parse(localStorage.getItem("gunzito_likes") || "[]")),
+        offlineMap: new Map(Object.entries(JSON.parse(localStorage.getItem("copito_offline_meta") || "{}"))),
+        downloadingIds: new Set(),
+        batchDownloading: false,
+        isOnline: navigator.onLine !== false,
+        activeBlobUrl: null,
         isPlaying: false,
         corsFailedForVisualizer: false,
         randomSeedOrder: new Map(),
@@ -2068,6 +2142,9 @@
         karaokeOpen: false,
       };
 
+      const OFFLINE_CACHE = "copito-offline-media-v1";
+      const CAN_CACHE_OFFLINE = "caches" in window;
+
       // DOM refs
       const $ = (id) => document.getElementById(id);
       const audio = $("audioEl");
@@ -2076,12 +2153,17 @@
       const npCoverFrame = $("npCoverFrame");
       const npRhythmBadge = $("npRhythmBadge");
       const npRarityBadge = $("npRarityBadge");
+      const npStreamBadge = $("npStreamBadge");
       const npTitle = $("npTitle");
       const npArtist = $("npArtist");
       const npPlayCount = $("npPlayCount");
       const npLikeBtn = $("npLikeBtn");
+      const npOfflineBtn = $("npOfflineBtn");
       const npCopyLinkBtn = $("npCopyLinkBtn");
       const npOpenLinkBtn = $("npOpenLinkBtn");
+      const downloadLikedBtn = $("downloadLikedBtn");
+      const downloadFilteredBtn = $("downloadFilteredBtn");
+      const clearOfflineBtn = $("clearOfflineBtn");
       const seekBar = $("seekBar");
       const dockSeekBar = $("dockSeekBar");
       const currentTimeEl = $("currentTime");
@@ -2326,7 +2408,228 @@
         }
       }
 
+      // Offline Mode Manager (Service Worker + Cache Storage)
+      function persistOfflineMeta() {
+        const obj = {};
+        state.offlineMap.forEach((v, k) => { obj[k] = v; });
+        localStorage.setItem("copito_offline_meta", JSON.stringify(obj));
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes || bytes <= 0) return "0 MB";
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      function getTotalOfflineBytes() {
+        let total = 0;
+        state.offlineMap.forEach((v) => { total += Number(v.size) || 0; });
+        return total;
+      }
+
+      function registerServiceWorker() {
+        if (!("serviceWorker" in navigator)) return;
+        if (location.protocol !== "https:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+          return;
+        }
+        navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch((err) => {
+          console.warn("SW registration skipped:", err);
+        });
+      }
+
+      async function verifyOfflineCache() {
+        if (!CAN_CACHE_OFFLINE || state.allSongs.length === 0) return;
+        try {
+          const cache = await caches.open(OFFLINE_CACHE);
+          const keys = await cache.keys();
+          const cachedUrls = new Set(keys.map((r) => r.url));
+          let changed = false;
+
+          // Remove stale entries no longer present in browser cache
+          for (const [id] of [...state.offlineMap.entries()]) {
+            const s = state.allSongs.find((x) => x.id === id);
+            if (s && !cachedUrls.has(s.audio_url)) {
+              state.offlineMap.delete(id);
+              changed = true;
+            }
+          }
+          // Discover any cached URLs missing from metadata
+          state.allSongs.forEach((s) => {
+            if (cachedUrls.has(s.audio_url) && !state.offlineMap.has(s.id)) {
+              state.offlineMap.set(s.id, { size: 0, savedAt: Date.now() });
+              changed = true;
+            }
+          });
+          if (changed) {
+            persistOfflineMeta();
+            updateModeCounts();
+            renderGrid();
+            renderNowPlaying();
+          }
+        } catch (err) {
+          console.warn("Erro verificando cache offline:", err);
+        }
+      }
+
+      async function saveSongOffline(song, silent = false) {
+        if (!song || !song.audio_url) return false;
+        if (!CAN_CACHE_OFFLINE) {
+          if (!silent) showToast("⚠️ Modo Offline requer acesso HTTPS (ex: neperz.github.io/gunzito-player).");
+          return false;
+        }
+        if (state.downloadingIds.has(song.id) || state.offlineMap.has(song.id)) return true;
+
+        state.downloadingIds.add(song.id);
+        renderGrid();
+        renderNowPlaying();
+
+        try {
+          const cache = await caches.open(OFFLINE_CACHE);
+          const audioRes = await fetch(song.audio_url, { mode: "cors" });
+          if (!audioRes.ok) throw new Error(`HTTP ${audioRes.status}`);
+
+          const blob = await audioRes.blob();
+          const size = blob.size || 0;
+          const cleanRes = new Response(blob, {
+            status: 200,
+            headers: {
+              "Content-Type": audioRes.headers.get("Content-Type") || "audio/mpeg",
+              "Content-Length": String(size),
+            },
+          });
+          await cache.put(song.audio_url, cleanRes);
+
+          // Also cache cover art so offline view looks gorgeous!
+          if (song.cover_url) {
+            try {
+              const covRes = await fetch(song.cover_url, { mode: "cors" });
+              if (covRes.ok) await cache.put(song.cover_url, covRes);
+            } catch (_) {}
+          }
+
+          state.offlineMap.set(song.id, { size, savedAt: Date.now() });
+          persistOfflineMeta();
+          if (!silent) showToast(`📥 "${song.title}" salva para ouvir offline (${formatBytes(size)})!`);
+          return true;
+        } catch (err) {
+          console.warn("Falha ao baixar para offline:", err);
+          if (!silent) showToast(`❌ Erro ao baixar "${song.title}" para offline.`);
+          return false;
+        } finally {
+          state.downloadingIds.delete(song.id);
+          updateModeCounts();
+          renderGrid();
+          renderNowPlaying();
+        }
+      }
+
+      async function removeSongOffline(song, silent = false) {
+        if (!song) return;
+        try {
+          if (CAN_CACHE_OFFLINE) {
+            const cache = await caches.open(OFFLINE_CACHE);
+            await cache.delete(song.audio_url);
+            if (song.cover_url) await cache.delete(song.cover_url);
+          }
+        } catch (_) {}
+        state.offlineMap.delete(song.id);
+        persistOfflineMeta();
+        if (!silent) showToast(`🗑️ "${song.title}" removida do offline.`);
+        updateModeCounts();
+        renderRhythmBar();
+        renderGrid();
+        renderNowPlaying();
+      }
+
+      async function toggleOffline(song, ev) {
+        if (!song) return;
+        if (state.downloadingIds.has(song.id)) return;
+        if (state.offlineMap.has(song.id)) {
+          await removeSongOffline(song);
+        } else {
+          const ok = await saveSongOffline(song);
+          if (ok && ev && ev.clientX) {
+            popConfetti(ev.clientX, ev.clientY, ["📥", "✈️", "🎵", "✨"]);
+          }
+        }
+      }
+
+      async function downloadBatch(songsList, label = "lista") {
+        if (!CAN_CACHE_OFFLINE) {
+          showToast("⚠️ Modo Offline funciona no link HTTPS publicado.");
+          return;
+        }
+        if (state.batchDownloading) {
+          showToast("⏳ Já existe um download offline em andamento...");
+          return;
+        }
+        const pending = songsList.filter((s) => !state.offlineMap.has(s.id));
+        if (pending.length === 0) {
+          showToast(`✅ Todas as músicas de ${label} já estão salvas offline!`);
+          return;
+        }
+        if (pending.length > 15) {
+          const estMb = (pending.length * 5.6).toFixed(0);
+          if (!confirm(`Baixar ${pending.length} músicas (~${estMb} MB) para ouvir offline neste dispositivo?`)) {
+            return;
+          }
+        }
+        state.batchDownloading = true;
+        let okCount = 0;
+        showToast(`📥 Baixando ${pending.length} música(s) para offline...`);
+        for (let i = 0; i < pending.length; i++) {
+          const ok = await saveSongOffline(pending[i], true);
+          if (ok) okCount++;
+          resultsSummary.textContent = `⏳ Salvando offline: ${i + 1}/${pending.length} (${pending[i].title})...`;
+        }
+        state.batchDownloading = false;
+        showToast(`✅ ${okCount}/${pending.length} música(s) prontas para ouvir offline!`);
+        renderAll();
+      }
+
+      async function clearAllOffline() {
+        if (state.offlineMap.size === 0) return;
+        if (!confirm(`Remover todas as ${state.offlineMap.size} músicas offline (${formatBytes(getTotalOfflineBytes())}) deste dispositivo?`)) {
+          return;
+        }
+        try {
+          if (CAN_CACHE_OFFLINE) await caches.delete(OFFLINE_CACHE);
+        } catch (_) {}
+        state.offlineMap.clear();
+        persistOfflineMeta();
+        showToast("🗑️ Cache offline limpo!");
+        renderAll();
+      }
+
+      function updateOnlineBadge() {
+        state.isOnline = navigator.onLine !== false;
+        if (!state.isOnline) {
+          syncDot.className = "sync-dot fallback";
+          syncText.textContent = `✈️ Offline (${state.offlineMap.size} salvas)`;
+          renderGrid();
+        }
+      }
+
+      window.addEventListener("online", () => {
+        state.isOnline = true;
+        showToast("🌐 Conexão restabelecida!");
+        syncLiveCatalog(false);
+      });
+
+      window.addEventListener("offline", () => {
+        state.isOnline = false;
+        updateOnlineBadge();
+        showToast(`✈️ Modo Offline ativado (${state.offlineMap.size} músicas disponíveis)`);
+      });
+
       async function syncLiveCatalog(userTriggered = false) {
+        if (!navigator.onLine) {
+          if (state.allSongs.length === 0) state.allSongs = loadEmbeddedFallback();
+          updateOnlineBadge();
+          renderAll();
+          if (userTriggered) showToast(`✈️ Sem internet — ${state.offlineMap.size} música(s) prontas na aba Offline.`);
+          return;
+        }
         syncDot.className = "sync-dot loading";
         syncText.textContent = "Sincronizando...";
         try {
@@ -2346,6 +2649,7 @@
             syncDot.className = "sync-dot";
             syncText.textContent = `Ao vivo (${state.allSongs.length})`;
             renderAll();
+            verifyOfflineCache();
             if (userTriggered) showToast(`✨ Catálogo atualizado ao vivo: ${state.allSongs.length} músicas!`);
             return;
           }
@@ -2356,8 +2660,9 @@
             state.allSongs = loadEmbeddedFallback();
           }
           syncDot.className = "sync-dot fallback";
-          syncText.textContent = `Snapshot (${state.allSongs.length})`;
+          syncText.textContent = navigator.onLine ? `Snapshot (${state.allSongs.length})` : `✈️ Offline (${state.offlineMap.size})`;
           renderAll();
+          verifyOfflineCache();
           if (userTriggered) showToast("⚠️ API indisponível no momento — usando snapshot direto.");
         }
       }
@@ -2369,6 +2674,7 @@
           if (state.mode === "active" && !s.is_active) return false;
           if (state.mode === "rarity" && s.is_active) return false;
           if (state.mode === "liked" && !state.likes.has(s.id)) return false;
+          if (state.mode === "offline" && !state.offlineMap.has(s.id)) return false;
           if (state.rhythm !== "Todos" && s.rhythm !== state.rhythm) return false;
           if (q) {
             const hay = `${s.title} ${s.rhythm} ${s.artist} ${s.lyrics}`.toLowerCase();
@@ -2399,6 +2705,7 @@
         $("cntActive").textContent = activeCnt;
         $("cntRarity").textContent = rarityCnt;
         $("cntLiked").textContent = state.likes.size;
+        $("cntOffline").textContent = state.offlineMap.size;
       }
 
       function renderRhythmBar() {
@@ -2408,6 +2715,7 @@
           if (state.mode === "active") return s.is_active;
           if (state.mode === "rarity") return !s.is_active;
           if (state.mode === "liked") return state.likes.has(s.id);
+          if (state.mode === "offline") return state.offlineMap.has(s.id);
           return true;
         });
         modeFiltered.forEach((s) => counts.set(s.rhythm, (counts.get(s.rhythm) || 0) + 1));
@@ -2438,15 +2746,37 @@
 
         const total = state.filteredSongs.length;
         const rTxt = state.rhythm === "Todos" ? "todos os estilos" : `estilo ${state.rhythm}`;
-        resultsSummary.textContent = `${total} música${total === 1 ? "" : "s"} encontrada${total === 1 ? "" : "s"} em ${rTxt}`;
+        if (state.mode === "offline") {
+          resultsSummary.textContent = `📥 ${total} música${total === 1 ? "" : "s"} disponível${total === 1 ? "" : "is"} offline (${formatBytes(getTotalOfflineBytes())} no dispositivo)`;
+        } else {
+          resultsSummary.textContent = `${total} música${total === 1 ? "" : "s"} encontrada${total === 1 ? "" : "s"} em ${rTxt}`;
+        }
+
+        // Show contextual offline bulk buttons
+        const uncachedLiked = state.allSongs.filter((s) => state.likes.has(s.id) && !state.offlineMap.has(s.id)).length;
+        downloadLikedBtn.style.display = (state.mode === "offline" || state.mode === "liked") && uncachedLiked > 0 ? "inline-flex" : "none";
+        if (uncachedLiked > 0) downloadLikedBtn.textContent = `📥 Baixar Curtidas (${uncachedLiked})`;
+
+        const uncachedFiltered = state.filteredSongs.filter((s) => !state.offlineMap.has(s.id)).length;
+        downloadFilteredBtn.style.display = state.mode !== "offline" && uncachedFiltered > 0 && state.isOnline ? "inline-flex" : "none";
+        clearOfflineBtn.style.display = state.mode === "offline" && state.offlineMap.size > 0 ? "inline-flex" : "none";
 
         if (total === 0) {
-          songsGrid.innerHTML = `
-            <div class="empty-state">
-              <div class="emoji">🛸</div>
-              <h3>Nenhuma música encontrada</h3>
-              <p>Tente limpar a busca ou trocar de aba/estilo acima.</p>
-            </div>`;
+          if (state.mode === "offline") {
+            songsGrid.innerHTML = `
+              <div class="empty-state">
+                <div class="emoji">✈️</div>
+                <h3>Nenhuma música salva offline ainda</h3>
+                <p>Toque no ícone <strong>⬇️</strong> em qualquer música (ou clique em <strong>Baixar Curtidas</strong>) para deixá-la pronta para ouvir sem internet!</p>
+              </div>`;
+          } else {
+            songsGrid.innerHTML = `
+              <div class="empty-state">
+                <div class="emoji">🛸</div>
+                <h3>Nenhuma música encontrada</h3>
+                <p>Tente limpar a busca ou trocar de aba/estilo acima.</p>
+              </div>`;
+          }
           return;
         }
 
@@ -2454,20 +2784,30 @@
         const html = state.filteredSongs.map((s) => {
           const isCurrent = s.id === currentId;
           const isLiked = state.likes.has(s.id);
+          const isOffline = state.offlineMap.has(s.id);
+          const isDownloading = state.downloadingIds.has(s.id);
+          const unavailableOffline = !state.isOnline && !isOffline;
           const durStr = s.duration ? formatTime(s.duration) : "";
           const playIcon = isCurrent && state.isPlaying
             ? `<span class="eq-bars"><span></span><span></span><span></span></span>`
             : "▶";
+          const offlineIcon = isDownloading ? "⏳" : (isOffline ? "📥" : "⬇️");
+          const offlineTitle = isDownloading
+            ? "Baixando para offline..."
+            : (isOffline ? "Salva offline (clique para remover)" : "Salvar para ouvir offline");
 
           return `
-            <article class="song-card ${isCurrent ? "playing" : ""}" data-id="${escapeHtml(s.id)}" style="--card-accent: ${s.color}">
+            <article class="song-card ${isCurrent ? "playing" : ""} ${unavailableOffline ? "unavailable-offline" : ""}" data-id="${escapeHtml(s.id)}" style="--card-accent: ${s.color}">
               <div class="card-cover-wrap">
                 ${s.cover_url
                   ? `<img src="${escapeHtml(s.cover_url)}" alt="${escapeHtml(s.title)}" loading="lazy" decoding="async" />`
                   : `<div class="cover-placeholder">🎵</div>`
                 }
                 <div class="card-top-badges">
-                  ${!s.is_active ? `<span class="rarity-tag">💎 Raridade</span>` : `<span></span>`}
+                  <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                    ${isOffline ? `<span class="offline-tag">📥 Offline</span>` : ""}
+                    ${!s.is_active ? `<span class="rarity-tag">💎 Raridade</span>` : ""}
+                  </div>
                   ${durStr ? `<span class="duration-tag">${durStr}</span>` : ""}
                 </div>
                 <div class="card-play-overlay">
@@ -2484,6 +2824,9 @@
                   <div class="card-actions">
                     <button class="icon-mini-btn ${isLiked ? "liked" : ""}" data-action="like" data-id="${escapeHtml(s.id)}" title="Curtir">
                       ${isLiked ? "❤️" : "🤍"}
+                    </button>
+                    <button class="icon-mini-btn ${isOffline ? "offline-saved" : ""} ${isDownloading ? "offline-busy" : ""}" data-action="offline" data-id="${escapeHtml(s.id)}" title="${offlineTitle}">
+                      ${offlineIcon}
                     </button>
                     <button class="icon-mini-btn" data-action="queue" data-id="${escapeHtml(s.id)}" title="Adicionar à fila">➕</button>
                     <button class="icon-mini-btn" data-action="copy" data-id="${escapeHtml(s.id)}" title="Copiar link direto MP3">🔗</button>
@@ -2760,6 +3103,17 @@
         const isLiked = state.likes.has(s.id);
         npLikeBtn.classList.toggle("liked", isLiked);
         npLikeBtn.textContent = isLiked ? "❤️ Curtida" : "🤍 Curtir";
+
+        const isOff = state.offlineMap.has(s.id);
+        const isDl = state.downloadingIds.has(s.id);
+        npOfflineBtn.classList.toggle("offline-saved", isOff);
+        npOfflineBtn.classList.toggle("offline-busy", isDl);
+        npOfflineBtn.textContent = isDl ? "⏳ Baixando..." : (isOff ? "📥 Salva Offline" : "⬇️ Salvar Offline");
+
+        npStreamBadge.classList.toggle("offline-active", isOff);
+        npStreamBadge.classList.toggle("live-stream", !isOff);
+        npStreamBadge.textContent = isOff ? "📥 Tocando Offline" : "☁️ Link Direto";
+
         npOpenLinkBtn.href = s.audio_url;
 
         dockCover.src = s.cover_url || "";
@@ -2812,10 +3166,24 @@
       }
 
       // Playback Logic
+      function revokeActiveBlobUrl() {
+        if (state.activeBlobUrl) {
+          try { URL.revokeObjectURL(state.activeBlobUrl); } catch (_) {}
+          state.activeBlobUrl = null;
+        }
+      }
+
       function playSongFromQueueIndex(index) {
         if (index < 0 || index >= state.queue.length) return;
-        state.queueIndex = index;
         const song = state.queue[index];
+        const isSavedOffline = state.offlineMap.has(song.id);
+
+        if (!navigator.onLine && !isSavedOffline) {
+          showToast(`✈️ Sem internet: "${song.title}" não foi salva offline.`);
+          return;
+        }
+
+        state.queueIndex = index;
         state.currentSong = song;
         state.lyricOffsetSec = 0;
         state.userScrollPausedUntil = 0;
@@ -2827,30 +3195,59 @@
           audioCtx.resume().catch(() => {});
         }
 
-        // Direct remote URL from Base44 CDN
-        audio.src = song.audio_url;
-        audio.playbackRate = state.speeds[state.speedIdx];
-        const playPromise = audio.play();
-        if (playPromise && typeof playPromise.then === "function") {
-          playPromise.then(() => {
-            state.isPlaying = true;
-            renderNowPlaying();
-            updateMediaSessionPosition();
-            if (!document.hidden) {
-              renderGrid();
-              renderSidePanel();
-            }
-          }).catch((err) => {
-            console.warn("Playback retry without CORS attribute if needed:", err);
-            if (audio.crossOrigin) {
-              state.corsFailedForVisualizer = true;
-              audio.removeAttribute("crossorigin");
-              audio.src = song.audio_url;
-              audio.play().catch(() => showToast("❌ Não foi possível reproduzir esta faixa."));
-            } else {
-              showToast("❌ Erro ao reproduzir áudio.");
-            }
-          });
+        const startSrc = (srcUrl) => {
+          audio.src = srcUrl;
+          audio.playbackRate = state.speeds[state.speedIdx];
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.then === "function") {
+            playPromise.then(() => {
+              state.isPlaying = true;
+              renderNowPlaying();
+              updateMediaSessionPosition();
+              if (!document.hidden) {
+                renderGrid();
+                renderSidePanel();
+              }
+            }).catch((err) => {
+              console.warn("Playback retry without CORS attribute if needed:", err);
+              if (audio.crossOrigin) {
+                state.corsFailedForVisualizer = true;
+                audio.removeAttribute("crossorigin");
+                audio.src = srcUrl;
+                audio.play().catch(() => showToast("❌ Não foi possível reproduzir esta faixa."));
+              } else {
+                showToast("❌ Erro ao reproduzir áudio.");
+              }
+            });
+          }
+        };
+
+        const swControlling = Boolean("serviceWorker" in navigator && navigator.serviceWorker.controller);
+
+        // If Service Worker is controlling, setting audio.src directly serves from offline Cache Storage
+        // with full Range support AND preserves synchronous lockscreen playback!
+        // If SW isn't controlling yet on a cached track, read from Cache Storage as a Blob URL.
+        if (isSavedOffline && CAN_CACHE_OFFLINE && !swControlling) {
+          caches.open(OFFLINE_CACHE)
+            .then((cache) => cache.match(song.audio_url))
+            .then((res) => (res ? res.blob() : null))
+            .then((blob) => {
+              if (blob) {
+                revokeActiveBlobUrl();
+                state.activeBlobUrl = URL.createObjectURL(blob);
+                startSrc(state.activeBlobUrl);
+              } else {
+                revokeActiveBlobUrl();
+                startSrc(song.audio_url);
+              }
+            })
+            .catch(() => {
+              revokeActiveBlobUrl();
+              startSrc(song.audio_url);
+            });
+        } else {
+          revokeActiveBlobUrl();
+          startSrc(song.audio_url);
         }
 
         renderNowPlaying();
@@ -2923,7 +3320,17 @@
       }
 
       function triggerSurpriseMode(ev) {
-        const pool = state.filteredSongs.length > 0 ? state.filteredSongs : state.allSongs;
+        let pool = state.filteredSongs.length > 0 ? state.filteredSongs : state.allSongs;
+        if (!navigator.onLine) {
+          pool = pool.filter((s) => state.offlineMap.has(s.id));
+          if (pool.length === 0) {
+            pool = state.allSongs.filter((s) => state.offlineMap.has(s.id));
+          }
+          if (pool.length === 0) {
+            showToast("✈️ Sem internet e nenhuma música salva offline ainda.");
+            return;
+          }
+        }
         if (pool.length === 0) return;
         state.shuffle = true;
         shuffleBtn.classList.add("active");
@@ -3121,6 +3528,10 @@
       // Now Playing Quick Actions
       npLikeBtn.addEventListener("click", (e) => {
         if (state.currentSong) toggleLike(state.currentSong.id, e);
+      });
+
+      npOfflineBtn.addEventListener("click", (e) => {
+        if (state.currentSong) toggleOffline(state.currentSong, e);
       });
 
       npCopyLinkBtn.addEventListener("click", () => copyDirectLink(state.currentSong));
@@ -3330,6 +3741,17 @@
         showToast(`▶️ Tocando lista (${state.filteredSongs.length} músicas)`);
       });
 
+      downloadLikedBtn.addEventListener("click", () => {
+        const likedList = state.allSongs.filter((s) => state.likes.has(s.id));
+        downloadBatch(likedList, "suas Curtidas");
+      });
+
+      downloadFilteredBtn.addEventListener("click", () => {
+        downloadBatch(state.filteredSongs, "esta lista");
+      });
+
+      clearOfflineBtn.addEventListener("click", clearAllOffline);
+
       // Song Grid Delegation
       songsGrid.addEventListener("click", (e) => {
         const actionBtn = e.target.closest("[data-action]");
@@ -3340,6 +3762,8 @@
           const act = actionBtn.dataset.action;
           if (act === "like") {
             toggleLike(song.id, e);
+          } else if (act === "offline") {
+            toggleOffline(song, e);
           } else if (act === "queue") {
             state.queue.push(song);
             queueCountEl.textContent = state.queue.length;
@@ -3406,11 +3830,17 @@
         }
       });
 
-      // Boot: Load embedded snapshot immediately for instant paint, then refresh live from Base44 API!
+      // Boot: Register Service Worker for true offline playback, load snapshot immediately, then sync live!
+      registerServiceWorker();
       state.allSongs = loadEmbeddedFallback();
+      if (!navigator.onLine && state.offlineMap.size > 0) {
+        state.mode = "offline";
+        document.querySelectorAll(".mode-pill").forEach((p) => p.classList.toggle("active", p.dataset.mode === "offline"));
+      }
       if (state.allSongs.length > 0) {
         renderAll();
       }
+      verifyOfflineCache();
       syncLiveCatalog(false);
     })();
   </script>
