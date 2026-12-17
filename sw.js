@@ -1,4 +1,4 @@
-const SHELL_CACHE = "copito-shell-v3";
+const SHELL_CACHE = "copito-shell-v4";
 const MEDIA_CACHE = "copito-offline-media-v1";
 const SHELL_ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 

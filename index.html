@@ -2824,7 +2824,7 @@
         if (state.downloadingIds.has(song.id) || state.offlineMap.has(song.id)) return true;
 
         state.downloadingIds.add(song.id);
-        renderGrid();
+        updateSingleCardState(song.id);
         renderNowPlaying();
 
         try {
@@ -2862,7 +2862,7 @@
         } finally {
           state.downloadingIds.delete(song.id);
           updateModeCounts();
-          renderGrid();
+          updateSingleCardState(song.id);
           renderNowPlaying();
         }
       }
@@ -2886,7 +2886,7 @@
         if (!silent) showToast(`🗑️ "${song.title}" removida do offline.`);
         updateModeCounts();
         renderRhythmBar();
-        renderGrid();
+        updateSingleCardState(song.id);
         renderNowPlaying();
       }
 
@@ -3191,6 +3191,73 @@
         }).join("");
 
         songsGrid.innerHTML = html;
+      }
+
+      // Surgical DOM updaters (ZERO thumbnail flicker when switching tracks, pausing, liking or saving offline!)
+      function updatePlayingCardsInGrid() {
+        const currentId = state.currentSong ? state.currentSong.id : null;
+        songsGrid.querySelectorAll(".song-card.playing").forEach((card) => {
+          if (card.dataset.id !== currentId) {
+            card.classList.remove("playing");
+            const fab = card.querySelector(".card-play-fab");
+            if (fab) fab.textContent = "▶";
+          }
+        });
+        if (!currentId) return;
+        const activeCard = songsGrid.querySelector(`.song-card[data-id="${CSS.escape(currentId)}"]`);
+        if (activeCard) {
+          activeCard.classList.add("playing");
+          const fab = activeCard.querySelector(".card-play-fab");
+          if (fab) {
+            fab.innerHTML = state.isPlaying
+              ? `<span class="eq-bars"><span></span><span></span><span></span></span>`
+              : "▶";
+          }
+        }
+      }
+
+      function updateSingleCardState(songId) {
+        if (!songId) return;
+        if (state.mode === "liked" || state.mode === "offline") {
+          renderGrid();
+          return;
+        }
+        const card = songsGrid.querySelector(`.song-card[data-id="${CSS.escape(songId)}"]`);
+        if (!card) return;
+        const isLiked = state.likes.has(songId);
+        const isOffline = state.offlineMap.has(songId);
+        const isDownloading = state.downloadingIds.has(songId);
+
+        card.classList.toggle("unavailable-offline", !state.isOnline && !isOffline);
+
+        const likeBtn = card.querySelector('[data-action="like"]');
+        if (likeBtn) {
+          likeBtn.classList.toggle("liked", isLiked);
+          likeBtn.textContent = isLiked ? "❤️" : "🤍";
+        }
+
+        const offBtn = card.querySelector('[data-action="offline"]');
+        if (offBtn) {
+          offBtn.classList.toggle("offline-saved", isOffline);
+          offBtn.classList.toggle("offline-busy", isDownloading);
+          offBtn.textContent = isDownloading ? "⏳" : (isOffline ? "📥" : "⬇️");
+          offBtn.title = isDownloading
+            ? "Baixando para offline..."
+            : (isOffline ? "Salva offline (clique para remover)" : "Salvar para ouvir offline");
+        }
+
+        const badgeWrap = card.querySelector(".card-top-badges > div");
+        if (badgeWrap) {
+          let tag = badgeWrap.querySelector(".offline-tag");
+          if (isOffline && !tag) {
+            tag = document.createElement("span");
+            tag.className = "offline-tag";
+            tag.textContent = "📥 Offline";
+            badgeWrap.prepend(tag);
+          } else if (!isOffline && tag) {
+            tag.remove();
+          }
+        }
       }
 
       function buildLyricTimeline(rawLyrics) {
@@ -3577,7 +3644,7 @@
               updateMediaSessionPosition();
               prewarmUpcomingOffline();
               if (!document.hidden) {
-                renderGrid();
+                updatePlayingCardsInGrid();
                 renderSidePanel();
               }
             }).catch((err) => {
@@ -3621,7 +3688,7 @@
 
         renderNowPlaying();
         if (!document.hidden) {
-          renderGrid();
+          updatePlayingCardsInGrid();
           renderSidePanel(true);
         }
       }
@@ -3672,7 +3739,7 @@
             } else {
               state.isPlaying = false;
               renderNowPlaying();
-              if (!document.hidden) renderGrid();
+              if (!document.hidden) updatePlayingCardsInGrid();
               return;
             }
           }
@@ -3735,7 +3802,7 @@
         localStorage.setItem("gunzito_likes", JSON.stringify([...state.likes]));
         updateModeCounts();
         renderNowPlaying();
-        renderGrid();
+        updateSingleCardState(songId);
       }
 
       function copyDirectLink(song) {
@@ -3750,14 +3817,14 @@
         state.isPlaying = true;
         renderNowPlaying();
         updateMediaSessionPosition();
-        if (!document.hidden) renderGrid();
+        if (!document.hidden) updatePlayingCardsInGrid();
       });
 
       audio.addEventListener("pause", () => {
         state.isPlaying = false;
         renderNowPlaying();
         updateMediaSessionPosition();
-        if (!document.hidden) renderGrid();
+        if (!document.hidden) updatePlayingCardsInGrid();
       });
 
       audio.addEventListener("ended", playNext);
@@ -3791,12 +3858,12 @@
       });
 
       // Keep UI & lyrics smoothly synced when returning from lockscreen / background
-      // (Avoid rebuilding grid/covers when offline so iOS never triggers "Ativar Dados" on unlock!)
+      // (Avoid rebuilding grid/covers so thumbnails never flicker and iOS never triggers "Ativar Dados"!)
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) {
           if (!rafId) drawVisualizer();
           renderNowPlaying();
-          if (navigator.onLine) renderGrid();
+          updatePlayingCardsInGrid();
           renderSidePanel();
           syncLyricsScroll(true);
           updateMediaSessionPosition();
