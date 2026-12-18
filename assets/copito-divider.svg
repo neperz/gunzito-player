@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 14" width="880" height="14">
+  <defs>
+    <linearGradient id="neonBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF008C">
+        <animate attributeName="stop-color" values="#FF008C;#00F0FF;#B8FF00;#FF008C" dur="4s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="50%" stop-color="#00F0FF">
+        <animate attributeName="stop-color" values="#00F0FF;#B8FF00;#FF008C;#00F0FF" dur="4s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="100%" stop-color="#B8FF00">
+        <animate attributeName="stop-color" values="#B8FF00;#FF008C;#00F0FF;#B8FF00" dur="4s" repeatCount="indefinite"/>
+      </stop>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="5" width="880" height="4" rx="2" fill="url(#neonBar)"/>
+</svg>

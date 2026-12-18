@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./assets/copito-banner.svg" alt="COPITO Banner Animado" width="100%" />
+</p>
+
 # 🎵 COPITO — Web Player (Gunzito)
 
 > **Projeto feito de fã para fã** celebrando as músicas do **Gunzito (Murilo Gun)**.
@@ -9,7 +13,7 @@ Player web estático e PWA com estética neo-pop para ouvir todo o catálogo do 
 [![App iOS](https://img.shields.io/badge/iOS-Reposit%C3%B3rio%20%2F%20IPA-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/neperz/copito-ios)
 [![Hub COPITO](https://img.shields.io/badge/COPITO-Hub%20Geral-00F0FF?style=for-the-badge&logo=github&logoColor=161124)](https://github.com/neperz/copito)
 
----
+<p align="center"><img src="./assets/copito-divider.svg" width="100%" /></p>
 
 ## 🚀 Como Usar o COPITO Web
 
@@ -25,7 +29,7 @@ Player web estático e PWA com estética neo-pop para ouvir todo o catálogo do 
 ### ⌨️ Atalhos de Teclado (Desktop)
 `Espaço` Play/Pause • `→`/`←` ±5s • `N`/`P` Próxima/Anterior • `S` Aleatório • `R` Modo Acaso • `L` Curtir • `K` Karaokê • `/` Buscar
 
----
+<p align="center"><img src="./assets/copito-divider.svg" width="100%" /></p>
 
 ## 🌐 Ecossistema COPITO
 
@@ -36,7 +40,7 @@ Player web estático e PWA com estética neo-pop para ouvir todo o catálogo do 
 | **🤖 Android (APK)** | [Baixar APK (Releases)](https://github.com/neperz/copito-android/releases/latest) | [neperz/copito-android](https://github.com/neperz/copito-android) |
 | **🍎 iPhone / iOS (IPA)** | [Releases / Build Xcode](https://github.com/neperz/copito-ios/releases/latest) | [neperz/copito-ios](https://github.com/neperz/copito-ios) |
 
----
+<p align="center"><img src="./assets/copito-divider.svg" width="100%" /></p>
 
 ## 💖 Apoie o Projeto (Doação / Suporte)
 
@@ -56,7 +60,7 @@ O **COPITO** é um projeto independente e gratuito, mantido nas horas livres de 
 [![GitHub Sponsors](https://img.shields.io/badge/GitHub%20Sponsors-Apoiar-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/neperz)
 [![PayPal](https://img.shields.io/badge/PayPal-neperz%40gmail.com-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?business=neperz@gmail.com&currency_code=USD)
 
----
+<p align="center"><img src="./assets/copito-divider.svg" width="100%" /></p>
 
 ## ⚖️ Aviso de Direitos (De Fã para Fã)
 

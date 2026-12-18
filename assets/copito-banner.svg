@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 240" width="880" height="240" role="img" aria-label="COPITO Banner">
+  <defs>
+    <radialGradient id="pinkGlow" cx="15%" cy="20%" r="55%">
+      <stop offset="0%" stop-color="#FF008C" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#FF008C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cyanGlow" cx="88%" cy="80%" r="55%">
+      <stop offset="0%" stop-color="#00F0FF" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#00F0FF" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1.2" fill="#FFFFFF" fill-opacity="0.07"/>
+    </pattern>
+    <linearGradient id="pillGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFE600"/>
+      <stop offset="100%" stop-color="#B8FF00"/>
+    </linearGradient>
+    <style>
+      .vinyl-spin {
+        transform-origin: 122px 120px;
+        animation: spin 5.5s linear infinite;
+      }
+      .sticker-float {
+        transform-origin: 365px 82px;
+        animation: floaty 3s ease-in-out infinite;
+      }
+      .pulse-ring {
+        transform-origin: 122px 120px;
+        animation: pulse 2.2s ease-out infinite;
+      }
+      @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+      @keyframes floaty {
+        0%, 100% { transform: translateY(0px) rotate(-2.5deg); }
+        50% { transform: translateY(-4px) rotate(-1deg); }
+      }
+      @keyframes pulse {
+        0% { transform: scale(0.95); opacity: 0.85; }
+        100% { transform: scale(1.22); opacity: 0; }
+      }
+    </style>
+  </defs>
+
+  <!-- Card Background -->
+  <rect x="4" y="4" width="872" height="232" rx="26" fill="#0B0A14" stroke="#433C78" stroke-width="3"/>
+  <rect x="4" y="4" width="872" height="232" rx="26" fill="url(#dots)"/>
+  <rect x="4" y="4" width="872" height="232" rx="26" fill="url(#pinkGlow)"/>
+  <rect x="4" y="4" width="872" height="232" rx="26" fill="url(#cyanGlow)"/>
+
+  <!-- Pulsing Ring behind Vinyl -->
+  <circle cx="122" cy="120" r="80" fill="none" stroke="#00F0FF" stroke-width="3" class="pulse-ring"/>
+
+  <!-- Spinning Vinyl Disc -->
+  <g class="vinyl-spin">
+    <circle cx="122" cy="120" r="76" fill="#161124" stroke="#00F0FF" stroke-width="3.5"/>
+    <circle cx="122" cy="120" r="64" fill="none" stroke="#2E2954" stroke-width="2"/>
+    <circle cx="122" cy="120" r="52" fill="none" stroke="#2E2954" stroke-width="2"/>
+    <circle cx="122" cy="120" r="40" fill="none" stroke="#2E2954" stroke-width="2"/>
+    <path d="M 122 50 A 70 70 0 0 1 182 95" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="122" cy="120" r="30" fill="#FF008C" stroke="#B8FF00" stroke-width="3.5"/>
+    <circle cx="122" cy="120" r="9" fill="#0B0A14" stroke="#161124" stroke-width="2"/>
+  </g>
+
+  <!-- Tilted Neo-Pop Brand Sticker -->
+  <g class="sticker-float">
+    <rect x="265" y="44" width="218" height="62" rx="16" fill="#040308"/>
+    <rect x="260" y="39" width="218" height="62" rx="16" fill="#FF008C" stroke="#161124" stroke-width="3"/>
+    <text x="369" y="81" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="34" font-weight="900" fill="#FFFFFF" letter-spacing="1">🎵 COPITO</text>
+  </g>
+
+  <!-- Yellow-Lime Platform Pill -->
+  <rect x="498" y="54" width="346" height="32" rx="16" fill="#040308"/>
+  <rect x="494" y="50" width="346" height="32" rx="16" fill="url(#pillGrad)" stroke="#161124" stroke-width="2.5"/>
+  <text x="667" y="71" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="12" font-weight="900" fill="#161124" letter-spacing="0.6">WEB PLAYER & PWA • STREAMING DIRETO</text>
+
+  <!-- Subtitle -->
+  <text x="260" y="136" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="18" font-weight="700" fill="#F7F5FF">Roda no navegador, Karaokê, Raridades e Modo Acaso</text>
+  <text x="260" y="160" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13.5" font-weight="600" fill="#A6A0C8">Tela bloqueada contínua • Modo Offline real • Karaokê • Alexa • De fã para fã</text>
+
+  <!-- Animated Equalizer Bars -->
+  <g>
+    <rect x="260" y="176" width="9" height="28" rx="4.5" fill="#00F0FF" opacity="0.92"><animate attributeName="height" values="10;32;14;28;10" dur="0.65s" begin="0.00s" repeatCount="indefinite"/><animate attributeName="y" values="194;172;190;176;194" dur="0.65s" begin="0.00s" repeatCount="indefinite"/></rect>
+    <rect x="276" y="176" width="9" height="28" rx="4.5" fill="#FF008C" opacity="0.92"><animate attributeName="height" values="10;32;14;28;10" dur="0.79s" begin="0.07s" repeatCount="indefinite"/><animate attributeName="y" values="194;172;190;176;194" dur="0.79s" begin="0.07s" repeatCount="indefinite"/></rect>
+    <rect x="292" y="176" width="9" height="28" rx="4.5" fill="#B8FF00" opacity="0.92"><animate attributeName="height" values="10;32;14;28;10" dur="0.93s" begin="0.14s" repeatCount="indefinite"/><animate attributeName="y" values="194;172;190;176;194" dur="0.93s" begin="0.14s" repeatCount="indefinite"/></rect>
+    <rect x="308" y="176" width="9" height="28" rx="4.5" fill="#FFE600" opacity="0.92"><animate attributeName="height" values="10;32;14;28;10" dur="1.07s" begin="0.21s" repeatCount="indefinite"/><animate attributeName="y" values="194;172;190;176;194" dur="1.07s" begin="0.21s" repeatCount="indefinite"/></rect>
+    <rect x="324" y="176" width="9" height="28" rx="4.5" fill="#9D5CFF" opacity="0.92"><animate attributeName="height" values="10;32;14;28;10" dur="1.21s" begin="0.28s" repeatCount="indefinite"/><animate attributeName="y" values="194;172;190;176;194" dur="1.21s" begin="0.28s" repeatCount="indefinite"/></rect>
+    <rect x="340" y="176" width="9" height="28" rx="4.5" fill="#00F0FF" opacity="0.92"><animate attributeName="height" values="10;32;14;28;10" dur="0.65s" begin="0.35s" repeatCount="indefinite"/><animate attributeName="y" values="194;172;190;176;194" dur="0.65s" begin="0.35s" repeatCount="indefinite"/></rect>
+    <rect x="356" y="176" width="9" height="28" rx="4.5" fill="#FF008C" opacity="0.92"><animate attributeName="height" values="10;32;14;28;10" dur="0.79s" begin="0.42s" repeatCount="indefinite"/><animate attributeName="y" values="194;172;190;176;194" dur="0.79s" begin="0.42s" repeatCount="indefinite"/></rect>
+    <rect x="372" y="176" width="9" height="28" rx="4.5" fill="#B8FF00" opacity="0.92"><animate attributeName="height" values="10;32;14;28;10" dur="0.93s" begin="0.49s" repeatCount="indefinite"/><animate attributeName="y" values="194;172;190;176;194" dur="0.93s" begin="0.49s" repeatCount="indefinite"/></rect>
+    <rect x="388" y="176" width="9" height="28" rx="4.5" fill="#FFE600" opacity="0.92"><animate attributeName="height" values="10;32;14;28;10" dur="1.07s" begin="0.56s" repeatCount="indefinite"/><animate attributeName="y" values="194;172;190;176;194" dur="1.07s" begin="0.56s" repeatCount="indefinite"/></rect>
+    <rect x="404" y="176" width="9" height="28" rx="4.5" fill="#9D5CFF" opacity="0.92"><animate attributeName="height" values="10;32;14;28;10" dur="1.21s" begin="0.03s" repeatCount="indefinite"/><animate attributeName="y" values="194;172;190;176;194" dur="1.21s" begin="0.03s" repeatCount="indefinite"/></rect>
+    <rect x="420" y="176" width="9" height="28" rx="4.5" fill="#00F0FF" opacity="0.92"><animate attributeName="height" values="10;32;14;28;10" dur="0.65s" begin="0.10s" repeatCount="indefinite"/><animate attributeName="y" values="194;172;190;176;194" dur="0.65s" begin="0.10s" repeatCount="indefinite"/></rect>
+    <rect x="436" y="176" width="9" height="28" rx="4.5" fill="#FF008C" opacity="0.92"><animate attributeName="height" values="10;32;14;28;10" dur="0.79s" begin="0.17s" repeatCount="indefinite"/><animate attributeName="y" values="194;172;190;176;194" dur="0.79s" begin="0.17s" repeatCount="indefinite"/></rect>
+    <rect x="452" y="176" width="9" height="28" rx="4.5" fill="#B8FF00" opacity="0.92"><animate attributeName="height" values="10;32;14;28;10" dur="0.93s" begin="0.24s" repeatCount="indefinite"/><animate attributeName="y" values="194;172;190;176;194" dur="0.93s" begin="0.24s" repeatCount="indefinite"/></rect>
+    <rect x="468" y="176" width="9" height="28" rx="4.5" fill="#FFE600" opacity="0.92"><animate attributeName="height" values="10;32;14;28;10" dur="1.07s" begin="0.31s" repeatCount="indefinite"/><animate attributeName="y" values="194;172;190;176;194" dur="1.07s" begin="0.31s" repeatCount="indefinite"/></rect>
+    <rect x="484" y="176" width="9" height="28" rx="4.5" fill="#9D5CFF" opacity="0.92"><animate attributeName="height" values="10;32;14;28;10" dur="1.21s" begin="0.38s" repeatCount="indefinite"/><animate attributeName="y" values="194;172;190;176;194" dur="1.21s" begin="0.38s" repeatCount="indefinite"/></rect>
+    <rect x="500" y="176" width="9" height="28" rx="4.5" fill="#00F0FF" opacity="0.92"><animate attributeName="height" values="10;32;14;28;10" dur="0.65s" begin="0.45s" repeatCount="indefinite"/><animate attributeName="y" values="194;172;190;176;194" dur="0.65s" begin="0.45s" repeatCount="indefinite"/></rect>
+    <rect x="516" y="176" width="9" height="28" rx="4.5" fill="#FF008C" opacity="0.92"><animate attributeName="height" values="10;32;14;28;10" dur="0.79s" begin="0.52s" repeatCount="indefinite"/><animate attributeName="y" values="194;172;190;176;194" dur="0.79s" begin="0.52s" repeatCount="indefinite"/></rect>
+    <rect x="532" y="176" width="9" height="28" rx="4.5" fill="#B8FF00" opacity="0.92"><animate attributeName="height" values="10;32;14;28;10" dur="0.93s" begin="0.59s" repeatCount="indefinite"/><animate attributeName="y" values="194;172;190;176;194" dur="0.93s" begin="0.59s" repeatCount="indefinite"/></rect>
+  </g>
+
+  <!-- Right Floating Sparkles -->
+  <text x="810" y="198" font-size="26">
+    <animate attributeName="opacity" values="0.4;1;0.4" dur="1.8s" repeatCount="indefinite"/>✨
+  </text>
+  <text x="765" y="196" font-size="22">
+    <animate attributeName="opacity" values="1;0.35;1" dur="1.5s" repeatCount="indefinite"/>🎧
+  </text>
+</svg>
