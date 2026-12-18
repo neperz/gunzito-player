@@ -9,8 +9,8 @@
 Player web estático e PWA com estética neo-pop para ouvir todo o catálogo do **Gunzito** direto no navegador (desktop ou celular), com streaming direto da CDN pública do Base44, cache offline via Service Worker, letra com auto-scroll e Modo Karaokê.
 
 [![Abrir Web Player Agora](https://img.shields.io/badge/Web%20Player-Abrir%20COPITO-FF008C?style=for-the-badge&logo=googlechrome&logoColor=white)](https://neperz.github.io/gunzito-player/)
-[![Baixar APK Android](https://img.shields.io/badge/Android-Baixar%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/neperz/copito-android/releases/latest)
-[![App iOS](https://img.shields.io/badge/iOS-Reposit%C3%B3rio%20%2F%20IPA-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/neperz/copito-ios)
+[![Baixar APK Android](https://img.shields.io/badge/Android-Baixar%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/neperz/copito/releases/latest/download/copito-v1.0.0.apk)
+[![App iOS](https://img.shields.io/badge/iOS-Releases%20%2F%20IPA-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/neperz/copito/releases/latest)
 [![Hub COPITO](https://img.shields.io/badge/COPITO-Hub%20Geral-00F0FF?style=for-the-badge&logo=github&logoColor=161124)](https://github.com/neperz/copito)
 
 <p align="center"><img src="./assets/copito-divider.svg" width="100%" /></p>
@@ -22,9 +22,9 @@ Player web estático e PWA com estética neo-pop para ouvir todo o catálogo do 
 3. Explore o catálogo pelas abas **🌈 Todas**, **🔥 Ativas**, **💎 Raridades**, **❤️ Curtidas** e **📥 Offline**, filtre por ritmo ou busque por título/trecho da letra.
 4. Use **🎲 Modo Acaso** para sorteio instantâneo, ative **🎯 Auto-scroll** na letra (com ajuste `-2s / 0s / +2s` e tela cheia **Karaokê**) e salve suas favoritas offline tocando em `⬇️`.
 
-> 💡 **Quer ouvir por horas com a tela do celular bloqueada?** Use os apps nativos:
-> - **Android (APK):** [Baixar última versão](https://github.com/neperz/copito-android/releases/latest)
-> - **iPhone / iOS:** [neperz/copito-ios](https://github.com/neperz/copito-ios)
+> 💡 **Quer ouvir por horas com a tela do celular bloqueada?** Baixe os apps nativos no Hub oficial:
+> - **Android (APK):** [Baixar última versão](https://github.com/neperz/copito/releases/latest/download/copito-v1.0.0.apk)
+> - **iPhone / iOS:** [Releases / TestFlight](https://github.com/neperz/copito/releases/latest)
 
 ### ⌨️ Atalhos de Teclado (Desktop)
 `Espaço` Play/Pause • `→`/`←` ±5s • `N`/`P` Próxima/Anterior • `S` Aleatório • `R` Modo Acaso • `L` Curtir • `K` Karaokê • `/` Buscar
@@ -37,8 +37,8 @@ Player web estático e PWA com estética neo-pop para ouvir todo o catálogo do 
 | :--- | :--- | :--- |
 | **🏠 Hub Geral** | Visão geral de todas as versões | [neperz/copito](https://github.com/neperz/copito) |
 | **🌐 Web Player** | [neperz.github.io/gunzito-player](https://neperz.github.io/gunzito-player/) | [neperz/gunzito-player](https://github.com/neperz/gunzito-player) |
-| **🤖 Android (APK)** | [Baixar APK (Releases)](https://github.com/neperz/copito-android/releases/latest) | [neperz/copito-android](https://github.com/neperz/copito-android) |
-| **🍎 iPhone / iOS (IPA)** | [Releases / Build Xcode](https://github.com/neperz/copito-ios/releases/latest) | [neperz/copito-ios](https://github.com/neperz/copito-ios) |
+| **🤖 Android (APK)** | [Baixar APK (Releases)](https://github.com/neperz/copito/releases/latest/download/copito-v1.0.0.apk) | [neperz/copito](https://github.com/neperz/copito) |
+| **🍎 iPhone / iOS (IPA)** | [Releases / TestFlight](https://github.com/neperz/copito/releases/latest) | [neperz/copito](https://github.com/neperz/copito) |
 
 <p align="center"><img src="./assets/copito-divider.svg" width="100%" /></p>
 
