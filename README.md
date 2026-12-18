@@ -18,7 +18,7 @@ Player web estático e PWA com estética neo-pop para ouvir todo o catálogo do 
 ## 🚀 Como Usar o COPITO Web
 
 1. Acesse [**neperz.github.io/gunzito-player**](https://neperz.github.io/gunzito-player/) pelo navegador do computador ou celular.
-2. No primeiro acesso, digite a palavra-chave: **`pioneiros`** (salva localmente para não pedir de novo).
+2. No primeiro acesso, digite a palavra-chave secreta — **entre em contato com os pioneiros para descobrir** 😉 *(salva localmente para não pedir de novo)*.
 3. Explore o catálogo pelas abas **🌈 Todas**, **🔥 Ativas**, **💎 Raridades**, **❤️ Curtidas** e **📥 Offline**, filtre por ritmo ou busque por título/trecho da letra.
 4. Use **🎲 Modo Acaso** para sorteio instantâneo, ative **🎯 Auto-scroll** na letra (com ajuste `-2s / 0s / +2s` e tela cheia **Karaokê**) e salve suas favoritas offline tocando em `⬇️`.
 
